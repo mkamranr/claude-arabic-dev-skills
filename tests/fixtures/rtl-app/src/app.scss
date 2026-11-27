@@ -1,0 +1,5 @@
+.nav {
+  padding-left: 1rem;
+  &__item { margin-right: 0.5rem; }
+  .x { --pad-left: 3px; background-position: left center; }
+}
