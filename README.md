@@ -33,7 +33,7 @@ everyday failure modes:
 
 **Claude Code**
 ```
-/plugin marketplace add <your-github-user>/claude-arabic-dev-skills
+/plugin marketplace add mkamranr/claude-arabic-dev-skills
 /plugin install arabic-skills@claude-arabic-dev-skills
 /plugin install devflow-skills@claude-arabic-dev-skills
 ```
