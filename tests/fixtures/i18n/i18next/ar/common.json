@@ -1,0 +1,8 @@
+{
+  "nav": { "home": "الرئيسية", "settings": "" },
+  "greeting": "مرحباً {{nom}}، أهلاً بعودتك!",
+  "cart": { "items_one": "عنصر واحد", "items_other": "{{count}} عنصر" },
+  "terms": "Read our <1>terms</1> before continuing.",
+  "brand": "Yama Cloud",
+  "oldKey": "قديم"
+}

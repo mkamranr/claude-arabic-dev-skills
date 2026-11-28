@@ -1,0 +1,30 @@
+msgid ""
+msgstr ""
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+#: app.py:10
+msgid "Save"
+msgstr "حفظ"
+
+#: app.py:12
+#, python-format
+msgid "Delete %(name)s?"
+msgstr "حذف %(nom)s؟"
+
+#: app.py:20
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "لا ملفات"
+msgstr[1] "ملف واحد"
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#, fuzzy
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Untranslated"
+msgstr ""

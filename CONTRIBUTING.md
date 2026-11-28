@@ -5,7 +5,7 @@ especially from native Arabic speakers and from people who maintain RTL products
 
 ## Ground rules
 
-1. **One folder per skill** in `skills/<kebab-case-name>/` with a `SKILL.md`.
+1. **One folder per skill** (agents go in `agents/`, slash commands in `commands/`) in `skills/<kebab-case-name>/` with a `SKILL.md`.
    Frontmatter keys allowed: `name` (must equal the folder name), `description`
    (≤ 1024 chars, no `<` or `>`, say *what it does and when to use it*), `license`,
    `compatibility`, `metadata`, `allowed-tools`.
@@ -30,7 +30,8 @@ it, and before/after output.
 
 ## Ideas we'd love help with
 
-- `bilingual-contracts` — paired EN/AR clause tables with consistent numbering
+- `bilingual-contracts` — generate paired EN/AR clause tables with consistent numbering
+- Android `strings.xml`, iOS `.xcstrings` and XLIFF support in `i18n-sync`
 - PPTX and XLSX auto-fixers for `arabic-rtl-documents` (DOCX is done)
 - More co-upgrade groups and codemod pointers in `dependency-upgrade-planner`
 - Hebrew, Persian and Urdu specifics for the RTL skills

@@ -1,0 +1,7 @@
+{
+  "nav": { "home": "Home", "settings": "Settings", "logout": "Log out" },
+  "greeting": "Hello {{name}}, welcome back!",
+  "cart": { "items_one": "{{count}} item", "items_other": "{{count}} items" },
+  "terms": "Read our <1>terms</1> before continuing.",
+  "brand": "Yama Cloud"
+}

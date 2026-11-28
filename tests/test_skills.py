@@ -185,5 +185,129 @@ class TestUpgradePlan(unittest.TestCase):
         self.assertEqual({p["name"] for p in react["packages"]}, {"react", "react-dom", "@types/react"})
 
 
+class TestI18nSync(unittest.TestCase):
+    S = SKILLS / "i18n-sync/scripts/i18n_sync.py"
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.dir = Path(self.tmp) / "i18n"
+        shutil.copytree(ROOT / "tests/fixtures/i18n", self.dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def check(self, sub):
+        r = run(self.S, "check", self.dir / sub, "--base", "en", "--format", "json")
+        return r.returncode, json.loads(r.stdout)["locales"]["ar"]["counts"]
+
+    def test_icu_parser(self):
+        m = load("i18n-sync/scripts/i18n_sync.py")
+        args, pl = m.parse_icu("{n, plural, =0 {none} one {# item} other {# items for {who}}}")
+        self.assertEqual(args, {"n", "who"})
+        self.assertEqual(pl["n"], {"=0", "one", "other"})
+        with self.assertRaises(m.ICUError):
+            m.parse_icu("Hello {name")
+        self.assertEqual(m.plural_categories("ar"), ["zero", "one", "two", "few", "many", "other"])
+
+    def test_detects_problems_in_every_format(self):
+        rc, c = self.check("i18next")
+        self.assertEqual(rc, 1)
+        self.assertEqual((c["missing"], c["empty"], c["placeholders"], c["plural"], c["obsolete"]), (1, 1, 1, 4, 1))
+        _, c = self.check("icu")
+        self.assertEqual((c["plural"], c["icu-syntax"]), (1, 1))
+        _, c = self.check("arb")
+        self.assertEqual(c["missing"], 1)
+        _, c = self.check("po")
+        self.assertEqual((c["placeholders"], c["plural"], c["fuzzy"], c["empty"]), (1, 1, 1, 1))
+
+    def test_export_merge_roundtrip(self):
+        todo = Path(self.tmp) / "todo.json"
+        run(self.S, "export-missing", self.dir / "i18next", "--base", "en", "--target", "ar", "-o", todo,
+            "--include", "placeholders")
+        d = json.loads(todo.read_text(encoding="utf-8"))
+        tr = {"nav.settings": "الإعدادات", "nav.logout": "تسجيل الخروج", "greeting": "مرحباً {{name}}، أهلاً بعودتك!",
+              "cart.items_zero": "لا عناصر", "cart.items_two": "عنصران", "cart.items_few": "{{count}} عناصر",
+              "cart.items_many": "{{cnt}} عنصراً"}  # last one is deliberately broken
+        for it in d["items"]:
+            it["translation"] = tr.get(it["key"])
+        todo.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        r = run(self.S, "merge", todo)
+        self.assertIn("rejected 1", r.stdout)
+        ar = json.loads((self.dir / "i18next/ar/common.json").read_text(encoding="utf-8"))
+        self.assertEqual(ar["nav"]["home"], "الرئيسية")             # existing keys preserved
+        self.assertEqual(list(ar["cart"]), ["items_zero", "items_one", "items_two", "items_few", "items_other"])
+        self.assertNotIn("items_many", ar["cart"])                   # invalid translation not written
+        _, c = self.check("i18next")
+        self.assertEqual((c.get("missing", 0), c.get("placeholders", 0), c.get("plural", 0)), (0, 0, 1))
+
+    def test_po_merge(self):
+        todo = Path(self.tmp) / "po.json"
+        run(self.S, "export-missing", self.dir / "po", "--base", "en", "--target", "ar", "-o", todo, "--include", "placeholders")
+        d = json.loads(todo.read_text(encoding="utf-8"))
+        for it in d["items"]:
+            if it["key"] == "%d file":
+                it["translation"] = ["لا ملفات", "ملف واحد", "ملفان", "%d ملفات", "%d ملفاً", "%d ملف"]
+            elif it["key"].startswith("Delete"):
+                it["translation"] = "حذف %(name)s؟"
+            elif it["key"] == "Untranslated":
+                it["translation"] = "غير مترجم"
+        todo.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(run(self.S, "merge", todo).returncode, 0)
+        po = (self.dir / "po/ar/LC_MESSAGES/messages.po").read_text(encoding="utf-8")
+        self.assertIn('msgstr[2] "ملفان"', po)
+        self.assertIn('"Plural-Forms: nplurals=6;', po)
+        _, c = self.check("po")
+        self.assertEqual(c, {"fuzzy": 1})
+
+
+class TestTranslationQA(unittest.TestCase):
+    S = SKILLS / "translation-qa/scripts/translation_qa.py"
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import docx  # noqa
+        except ImportError:
+            raise unittest.SkipTest("python-docx not installed")
+        cls.tmp = tempfile.mkdtemp()
+        sys.path.insert(0, str(ROOT / "tests"))
+        import make_translation_fixtures
+        make_translation_fixtures.build(cls.tmp)
+        cls.d = Path(cls.tmp)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp)
+
+    def report(self, *args):
+        out = self.d / "r.json"
+        run(self.S, *args, "--format", "json", "-o", out)
+        return json.loads(out.read_text(encoding="utf-8"))
+
+    def test_contract_pair_catches_seeded_errors(self):
+        r = self.report("pair", self.d / "contract_en.docx", self.d / "contract_ar.docx", "--glossary", self.d / "glossary.csv")
+        self.assertEqual(r["alignment"], "clause-numbers")
+        got = {(i["segment"], i["check"]) for i in r["issues"] if i["severity"] != "info"}
+        expected = {("2", "numbers"), ("3", "currency"), ("4", "negation"), ("5", "dates"), ("6", "email"),
+                    ("7", "percent"), ("8", "glossary"), ("9", "missing-segment")}
+        self.assertTrue(expected <= got, expected - got)
+        clean = {i["segment"] for i in r["issues"]} & {"1", "10"}
+        self.assertFalse(clean, "false positives on correct clauses")
+
+    def test_table_and_csv_modes(self):
+        r = self.report("table", self.d / "bilingual_table.docx")
+        self.assertEqual({i["check"] for i in r["issues"]}, {"numbers", "negation"})
+        r = self.report("csv", self.d / "strings.csv", "--source-col", "en", "--target-col", "ar")
+        self.assertEqual({(i["segment"], i["check"]) for i in r["issues"]},
+                         {("3", "numbers"), ("4", "email"), ("5", "negation")})
+
+    def test_number_normalisation(self):
+        m = load("translation-qa/scripts/translation_qa.py")
+        self.assertEqual(m.numbers("AED 1,250,000.50"), m.numbers("١٬٢٥٠٬٠٠٠٫٥٠ درهم"))
+        self.assertEqual(m.clause_key("المادة الثانية: التسليم"), "2")
+        self.assertEqual(m.clause_key("Article 2 Delivery"), "2")
+        self.assertEqual(m.clause_key("(ب) البند الفرعي"), "(2)")
+
+
 if __name__ == "__main__":
     unittest.main()

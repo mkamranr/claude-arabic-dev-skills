@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "title": "Dashboard",
+  "@title": { "description": "Page title" },
+  "hello": "Hello {userName}",
+  "@hello": { "placeholders": { "userName": {} } }
+}

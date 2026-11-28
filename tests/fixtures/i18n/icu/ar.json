@@ -1,0 +1,5 @@
+{
+  "inbox": "لديك {count, plural, =0 {لا رسائل} one {رسالة واحدة} other {# رسالة}}.",
+  "welcome": "أهلاً، {name!",
+  "due": "مستحق في {date, date, medium}"
+}

@@ -1,9 +1,11 @@
 {
   "name": "claude-arabic-dev-skills",
-  "owner": { "name": "claude-arabic-dev-skills contributors" },
+  "owner": {
+    "name": "claude-arabic-dev-skills contributors"
+  },
   "metadata": {
-    "description": "Agent Skills for Arabic/RTL documents, Hijri dates, Arabic text normalization, RTL web audits and safe dependency upgrades",
-    "version": "1.0.0"
+    "description": "Agent Skills for Arabic/RTL documents, Hijri dates, Arabic text normalization, localization & translation QA, RTL web audits and safe dependency upgrades",
+    "version": "1.1.0"
   },
   "plugins": [
     {
@@ -11,14 +13,39 @@
       "description": "Arabic & RTL documents, Hijri dates, Arabic text normalization",
       "source": "./",
       "strict": false,
-      "skills": ["./skills/arabic-rtl-documents", "./skills/hijri-dates", "./skills/arabic-text-normalize"]
+      "skills": [
+        "./skills/arabic-rtl-documents",
+        "./skills/hijri-dates",
+        "./skills/arabic-text-normalize"
+      ]
     },
     {
       "name": "devflow-skills",
       "description": "RTL/i18n codebase audit and dependency upgrade planner",
       "source": "./",
       "strict": false,
-      "skills": ["./skills/rtl-i18n-audit", "./skills/dependency-upgrade-planner"]
+      "skills": [
+        "./skills/rtl-i18n-audit",
+        "./skills/dependency-upgrade-planner"
+      ]
+    },
+    {
+      "name": "localization-qa",
+      "description": "Translation file sync (i18n-translator agent, /i18n-sync) and English-Arabic translation QA (translation-reviewer agent, /translation-qa)",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/i18n-sync",
+        "./skills/translation-qa"
+      ],
+      "agents": [
+        "./agents/i18n-translator.md",
+        "./agents/translation-reviewer.md"
+      ],
+      "commands": [
+        "./commands/i18n-sync.md",
+        "./commands/translation-qa.md"
+      ]
     }
   ]
 }
